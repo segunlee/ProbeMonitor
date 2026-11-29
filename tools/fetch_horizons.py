@@ -62,7 +62,7 @@ earth_now = None
 for k,(cid,period) in PLANETS.items():
     _, now = horizons(cid, AS_OF, plus1(AS_OF), "1d")
     _, path = horizons(cid, AS_OF, (datetime.date.fromisoformat(AS_OF)+datetime.timedelta(days=period)).isoformat(), f"{max(2,period//150)}d")
-    out["planets"][k] = {"now":[round(v,4) for v in now[0][1:]], "path":[[round(r[1],3),round(r[2],3)] for r in path]}
+    out["planets"][k] = {"now":[round(v,4) for v in now[0][1:]], "path":[[round(r[1],3),round(r[2],3),round(r[3],3)] for r in path]}
     if k=="earth": earth_now = now[0][1:]
 out["earthPathDates"] = None
 
@@ -92,7 +92,7 @@ for k,(cid,s,e,step) in PROBES.items():
       "earthDistKm": round(d*AU_KM), "sunDistKm": round(r*AU_KM),
       "lightTimeMin": round(d*AU_KM/C_KM_S/60,2),
       "eclipticLatDeg": round(math.degrees(math.asin(z/r)),1),
-      "path": [[round(p[1],3),round(p[2],3)] for p in rows] + [[round(x,3),round(y,3)]],
+      "path": [[round(p[1],3),round(p[2],3),round(p[3],3)] for p in rows] + [[round(x,3),round(y,3),round(z,3)]],
     }
     rec = out["probes"][k]
     rec["positionKind"] = "predicted" if k in PREDICTED else ("current" if e==AS_OF else "final")
@@ -100,10 +100,11 @@ for k,(cid,s,e,step) in PROBES.items():
         ed = PREDICTED[k]; t0 = datetime.datetime.fromisoformat(ed)
         _, lc = horizons(cid, ed, (t0+datetime.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M"), "10m")
         lx,ly,lz = lc[0][1:]
-        rec["lastContact"] = {"date": ed[:10], "xy":[round(lx,3),round(ly,3)], "sunDistAU": round(math.sqrt(lx*lx+ly*ly+lz*lz),3)}
+        rec["lastContact"] = {"date": ed[:10], "xy":[round(lx,3),round(ly,3)], "xyz":[round(lx,3),round(ly,3),round(lz,3)], "sunDistAU": round(math.sqrt(lx*lx+ly*ly+lz*lz),3)}
     print(k, name, e, "sun %.3f AU  earth %.3f AU"%(r,d))
 
-os.makedirs("data", exist_ok=True)
-with open("data/trajectories.js","w") as f:
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data")
+os.makedirs(OUT, exist_ok=True)
+with open(os.path.join(OUT, "trajectories.js"),"w") as f:
     f.write("// 자동 생성 파일 — tools/fetch_horizons.py (수정하지 말고 스크립트로 갱신)\n")
     f.write("window.TRAJ = " + json.dumps(out, separators=(",",":")) + ";\n")

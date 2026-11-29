@@ -10,7 +10,7 @@
   <body>
     <header class="top">
       <h1>Probe Monitor</h1>
-      <p class="banner" id="banner"><strong>개략도 · 축척 아님</strong> — 황도면 위에서 본 투영도. 기준일 <span id="asOf"></span> · 출처: NASA/JPL Horizons</p>
+      <p class="banner" id="banner"><strong>개략도 · 축척 아님</strong> — <span id="scaleNote"></span> · 기준일 <span id="asOf"></span> · 출처: NASA/JPL Horizons</p>
     </header>
     <div class="layout">
       <aside class="list-pane" aria-label="탐사선 목록">
@@ -35,6 +35,12 @@
         <p class="note">거리는 기준일 위치(또는 종료 지점)의 기하학적 값입니다. 종료·예측 항목은 라벨로 구분됩니다.</p>
       </aside>
       <main class="map-pane">
+        <div class="tools">
+          <div class="seg" id="viewSeg"><button data-v="2d" class="on" type="button">2D 평면</button><button data-v="3d" type="button">3D</button></div>
+          <label><input type="checkbox" id="optCompress" checked /> 거리 압축(√)</label>
+          <label><input type="checkbox" id="optAll" /> 모든 경로 보기</label>
+          <button id="resetView" type="button" hidden>시점 초기화</button>
+        </div>
         <div class="zoom" id="zoom">
           <button data-r="2" type="button">내부 (~2 AU)</button>
           <button data-r="7" type="button">목성권 (~7 AU)</button>
@@ -42,7 +48,8 @@
           <button data-r="190" type="button" class="on">심우주 (~190 AU)</button>
         </div>
         <canvas id="map" aria-label="태양계 황도면 개략도"></canvas>
-        <div class="legend"><span class="dot act"></span>활동 중 <span class="dot end"></span>종료 <span class="dot pred"></span>종료·예측 위치(○) <span class="x">✕</span>마지막 교신 지점 · 휠로 줌, 드래그로 이동</div>
+        <div id="map3d" hidden aria-label="태양계 3D 개략도"></div>
+        <div class="legend"><span class="dot act"></span>활동 중 <span class="dot end"></span>종료 <span class="dot pred"></span>종료·예측 위치(○) <span class="x">✕</span>마지막 교신 지점 · 휠 줌 · 드래그 이동(3D: 회전) · 경로는 선택한 탐사선만 표시</div>
       </main>
       <section class="detail-pane" id="detail" aria-live="polite">
         <p class="placeholder">목록이나 지도에서 탐사선을 선택하세요.</p>
@@ -50,6 +57,6 @@
     </div>
     <script src="./data/trajectories.js"></script>
     <script src="./data/probes.js"></script>
-    <script src="./main.js"></script>
+    <script type="module" src="./main.js"></script>
   </body>
 </html>

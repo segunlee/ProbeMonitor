@@ -1,0 +1,3 @@
+# Netlify 사용 시: 빌드 없음, public/ 폴더 게시
+[build]
+  publish = "public"

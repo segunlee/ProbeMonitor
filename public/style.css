@@ -43,3 +43,14 @@ button { cursor: pointer; } button:hover, button.on { background: #2b3c6e; }
   .layout { grid-template-columns: 1fr; grid-template-rows: 45vh 40vh auto; overflow-y: auto; }
   .map-pane { order: -1; } .list-pane, .detail-pane { border: 0; }
 }
+
+.tools { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; gap: 8px; align-items: center; background: rgba(11,16,32,.8); padding: 4px 8px; border-radius: 8px; font-size: .78rem; color: var(--mute); flex-wrap: wrap; justify-content: flex-end; }
+.tools label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
+.seg { display: flex; } .seg button { border-radius: 0; } .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+#map3d { position: absolute; inset: 0; overflow: hidden; }
+#map3d canvas { display: block; }
+.lbl-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; font-size: 11px; line-height: 14px; color: #c6d0ea; white-space: nowrap; text-align: center; text-shadow: 0 0 3px #000; }
+.lbl.planet { color: #8d99b8; } .lbl.ring { color: #4b5a86; } .lbl.sel { color: #fff; font-weight: 700; }
+.zoom[hidden] { display: none; }
+@media (max-width: 900px) { .map-pane { min-height: 45vh; } }

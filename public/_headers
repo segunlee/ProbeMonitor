@@ -1,0 +1,5 @@
+# Cloudflare Pages / Netlify 용 캐시 헤더(GitHub Pages는 무시함)
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/*
+  Cache-Control: public, max-age=3600

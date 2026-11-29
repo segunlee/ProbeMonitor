@@ -17,7 +17,8 @@
     items.push(Object.assign({}, m, { t }));
   }
 
-  const state = { filter: "all", sort: "sun", sel: null, hover: null, cx: 0, cy: 0, scale: 1, R: 190 };
+  const state = { filter: "all", sort: "sun", sel: null, hover: null, cx: 0, cy: 0, scale: 1, R: 190, view: "2d", compress: true, showAll: false };
+  let view3d = null;
   const $ = (id) => document.getElementById(id);
   const canvas = $("map"), ctx = canvas.getContext("2d");
   let W = 0, H = 0, DPR = 1, markers = [];
@@ -87,16 +88,27 @@
     box.innerHTML = h;
   }
 
+  function refresh() { draw(); if (view3d) view3d.update(); }
   function select(id) {
     state.sel = state.sel === id ? null : id;
-    renderList(); renderDetail(); draw();
+    renderList(); renderDetail(); refresh();
+    if (view3d && state.view === "3d") view3d.focus(state.sel);
   }
 
   // ---------- 지도 ----------
+  // 거리 압축: 3D 반경 r을 √r로 변환(방향 유지). 모든 경로·행성·마커에 동일하게 적용.
+  function warp(p) {
+    const z = p[2] || 0;
+    if (!state.compress) return [p[0], p[1], z];
+    const r = Math.hypot(p[0], p[1], z); if (r < 1e-9) return [0, 0, 0];
+    const k = Math.sqrt(r) / r; return [p[0] * k, p[1] * k, z * k];
+  }
+  const fR = (r) => (state.compress ? Math.sqrt(r) : r);
   const toScr = (x, y) => [W / 2 + (x - state.cx) * state.scale, H / 2 - (y - state.cy) * state.scale];
+  const P2 = (p) => { const w = warp(p); return toScr(w[0], w[1]); };
   function setRadius(R) {
     state.R = R; state.cx = 0; state.cy = 0;
-    state.scale = (Math.min(W, H) / 2) * 0.92 / R;
+    state.scale = (Math.min(W, H) / 2) * 0.92 / fR(R);
     document.querySelectorAll("#zoom button").forEach((b) => b.classList.toggle("on", +b.dataset.r === R));
     draw();
   }
@@ -109,7 +121,7 @@
   }
   function strokePath(pts, dashFrom) {
     ctx.beginPath();
-    pts.forEach((q, i) => { const [x, y] = toScr(q[0], q[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    pts.forEach((q, i) => { const [x, y] = P2(q); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke();
   }
   function nearestIdx(path, xy) {
@@ -136,35 +148,35 @@
     // 거리 눈금
     ctx.lineWidth = 1;
     for (const r of [1, 5, 10, 30, 50, 100, 150, 200]) {
-      const rp = r * state.scale; if (rp < 14 || rp > Math.max(W, H) * 2) continue;
+      const rp = fR(r) * state.scale; if (rp < 14 || rp > Math.max(W, H) * 2) continue;
       ctx.strokeStyle = "#1c2646"; ctx.beginPath(); ctx.arc(sx, sy, rp, 0, 7); ctx.stroke();
       ctx.fillStyle = "#4b5a86"; ctx.fillText(r + " AU", sx + rp + 3, sy - 3);
     }
     // 행성
     for (const [k, pl] of Object.entries(TRAJ.planets)) {
-      const orbitPx = Math.hypot(pl.now[0], pl.now[1]) * state.scale;
+      const orbitPx = fR(Math.hypot(pl.now[0], pl.now[1], pl.now[2])) * state.scale;
       if (orbitPx < 3) continue;
       ctx.strokeStyle = "#31407a"; ctx.lineWidth = 1; strokePath(pl.path);
-      const [x, y] = toScr(pl.now[0], pl.now[1]);
+      const [x, y] = P2(pl.now);
       ctx.fillStyle = k === "earth" ? "#5aa9ff" : COL.planet; ctx.beginPath(); ctx.arc(x, y, k === "earth" ? 3.5 : 2.5, 0, 7); ctx.fill();
-      if (orbitPx > 22) { ctx.fillStyle = "#8d99b8"; ctx.fillText(PLANET_KO[k], x + 5, y - 5); }
+      if (orbitPx > 9) { ctx.fillStyle = "#8d99b8"; ctx.fillText(PLANET_KO[k], x + 5, y - 5); }
     }
     ctx.fillStyle = "#ffd24d"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 7); ctx.fill();
     // 탐사선 경로: 비선택 먼저, 선택 마지막
     const vis = visibleItems();
-    for (const p of vis) if (p.id !== state.sel) drawProbePath(p, false, !!state.sel);
+    if (state.showAll) for (const p of vis) if (p.id !== state.sel) drawProbePath(p, false, !!state.sel);
     const selP = vis.find((p) => p.id === state.sel); if (selP) drawProbePath(selP, true, false);
     // 마커
     markers = [];
     const placed = [];
     const order = vis.slice().sort((a, b) => (b.id === state.sel) - (a.id === state.sel));
     for (const p of order) {
-      const [x, y] = toScr(p.t.xyz[0], p.t.xyz[1]);
+      const [x, y] = P2(p.t.xyz);
       const col = p.status === "active" ? COL.act : COL.end, sel = p.id === state.sel;
       markers.push({ id: p.id, x, y });
       if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
-      if (p.t.lastContact) {
-        const [lx, ly] = toScr(p.t.lastContact.xy[0], p.t.lastContact.xy[1]);
+      if (p.t.lastContact && (state.showAll || sel)) {
+        const [lx, ly] = P2(p.t.lastContact.xyz);
         ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
         ctx.moveTo(lx - 4, ly - 4); ctx.lineTo(lx + 4, ly + 4); ctx.moveTo(lx + 4, ly - 4); ctx.lineTo(lx - 4, ly + 4); ctx.stroke();
       }
@@ -179,7 +191,7 @@
       placed.push(box); ctx.fillStyle = sel ? "#fff" : "#c6d0ea"; ctx.fillText(label, x + 10, y + 4);
     }
     // 스케일 표시
-    ctx.fillStyle = "#8d99b8"; ctx.fillText("개략도 · 축척 아님(원 반지름 = 표시 AU)  ·  현재 뷰 폭 약 " + (W / state.scale).toFixed(1) + " AU", 10, H - 28);
+    ctx.fillStyle = "#8d99b8"; ctx.fillText(state.compress ? "개략도 · 거리 √ 압축(고리 = 실제 AU, 간격은 비례 아님)" : "개략도 · 선형 스케일  ·  현재 뷰 폭 약 " + (W / state.scale).toFixed(1) + " AU", 10, H - 28);
   }
 
   // ---------- 입력 ----------
@@ -212,11 +224,41 @@
     draw();
   }, { passive: false });
   $("zoom").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setRadius(+b.dataset.r); });
-  $("filter").addEventListener("change", (e) => { state.filter = e.target.value; if (state.sel && !visibleItems().some((p) => p.id === state.sel)) state.sel = null; renderList(); renderDetail(); draw(); });
+  $("filter").addEventListener("change", (e) => { state.filter = e.target.value; if (state.sel && !visibleItems().some((p) => p.id === state.sel)) state.sel = null; renderList(); renderDetail(); refresh(); });
   $("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
   window.addEventListener("resize", resize);
 
+  function updateNote() {
+    $("scaleNote").textContent = state.view === "3d" ? "황도면 기준 3D 개략도 · " + (state.compress ? "거리 √ 압축(비례 아님)" : "선형 스케일(내행성은 매우 작게 보임)")
+      : "황도면 위에서 본 투영도 · " + (state.compress ? "거리 √ 압축(비례 아님)" : "선형 스케일");
+  }
+  async function setView(v) {
+    state.view = v;
+    document.querySelectorAll("#viewSeg button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+    $("zoom").hidden = v === "3d"; $("resetView").hidden = v !== "3d";
+    canvas.style.display = v === "3d" ? "none" : "block";
+    updateNote();
+    if (v === "3d") {
+      try {
+        if (!view3d) {
+          const mod = await import("./view3d.js");
+          view3d = mod.createView3D($("map3d"), { TRAJ, items, state, warp, visibleIds: () => visibleItems().map((p) => p.id), onSelect: select });
+        }
+        view3d.show(); view3d.update(); if (state.sel) view3d.focus(state.sel);
+      } catch (err) {
+        console.error("3D 뷰 초기화 실패:", err);
+        alert("3D 뷰를 불러오지 못했습니다(WebGL 지원 필요). 2D로 돌아갑니다.");
+        return setView("2d");
+      }
+    } else { if (view3d) view3d.hide(); resize(); }
+  }
+  $("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); });
+  $("optCompress").addEventListener("change", (e) => { state.compress = e.target.checked; updateNote(); setRadius(state.R); if (view3d) view3d.rebuild(); });
+  $("optAll").addEventListener("change", (e) => { state.showAll = e.target.checked; refresh(); });
+  $("resetView").addEventListener("click", () => view3d && view3d.reset());
+  updateNote();
+
   renderList(); renderDetail(); resize();
   // 테스트/디버그용
-  window.__probeMonitor = { state, select, setRadius, items };
+  window.__probeMonitor = { state, select, setRadius, items, setView, warp, P2, get view3d() { return view3d; } };
 })();
