@@ -3,8 +3,8 @@
 ## 0. v1.1 변경 요약 (v1 이후)
 - **경로 기본 숨김**: 선택한 탐사선의 경로만 표시. 옵션 '모든 경로 보기'로 전체 표시.
 - **행성 표시 개선**: 거리 √ 압축 스케일(기본 ON, 끌 수 있음)로 수성~해왕성과 심우주 탐사선을 한 화면에 표시. 압축은 모든 경로·행성·마커에 동일 적용, 배너·지도에 "비례 아님" 표기.
-- **3D 뷰**: three.js(r187, `public/vendor/three.bundle.js`에 번들 동봉, CDN 없음). 황도면 기준, 궤도 회전·줌, 행성(구, 토성 고리), 탐사선 마커·선택 경로(튜브), 라벨, 선택 시 카메라 이동, 거리 눈금 고리. 천체 크기는 실제 비율이 아닌 아이콘 크기.
-- **배포 구성**: 사이트 파일을 `public/`으로 이동, GitHub Pages 워크플로(`.github/workflows/pages.yml`) 추가, Cloudflare/Netlify용 `_headers`·`netlify.toml`. 조사 내용은 PLAN.md 8절. **실제 배포(저장소 생성·푸시)는 하지 않았다.**
+- **3D 뷰**: three.js(r187, `docs/vendor/three.bundle.js`에 번들 동봉, CDN 없음). 황도면 기준, 궤도 회전·줌, 행성(구, 토성 고리), 탐사선 마커·선택 경로(튜브), 라벨, 선택 시 카메라 이동, 거리 눈금 고리. 천체 크기는 실제 비율이 아닌 아이콘 크기.
+- **배포 구성**: 사이트 파일을 `docs/`로 이동(최초 `public/`이었으나 Pages 브랜치 배포 제약으로 변경), GitHub Pages(main 브랜치 `/docs`) 배포 구성(워크플로 방식은 토큰 `workflow` 권한 부족으로 푸시 거부되어 채택하지 않음), Cloudflare/Netlify용 `_headers`·`netlify.toml`. 조사 내용은 PLAN.md 8절. 실제 배포 결과는 아래 8절에 기록.
 - 경로 데이터에 z좌표 추가(`trajectories.js`, 재생성).
 - v1.1 검증(헤드리스 Chrome + SwiftShader WebGL): 콘솔 오류/예외 0건; 2D 기본 화면 경로 없음, 선택 시 해당 경로만; 2D↔3D 전환; 3D에서 실제 마우스 클릭으로 New Horizons·Lucy 선택 → 상세 패널 연동; 3D 필터(활동 중) 시 종료 탐사선 숨김; 거리 압축 토글; 3D 선형 스케일 전환. 스크린샷 육안 확인.
 
@@ -55,7 +55,7 @@
 
 ## 5. 실행 방법
 ```
-cd ~/Documents/Git/ProbeMonitor/public
+cd ~/Documents/Git/ProbeMonitor/docs
 python3 -m http.server 8000     # → http://localhost:8000 (포트가 사용 중이면 다른 포트)
 python3 -I tools/fetch_horizons.py   # 데이터 갱신(인터넷 필요, tools/ 상단 AS_OF 수정)
 ```
@@ -107,6 +107,6 @@ v1.1부터 3D 모듈이 ES 모듈이므로 `file://`로 열면 3D가 동작하�
 26. 3D 라벨은 겹침 회피로 일부 생략되며(우선순위: 선택 > 탐사선 > 행성/태양 > 눈금), 시점에 따라 일부 탐사선 이름이 보이지 않을 수 있다. 3D 기본 시점에서 원근 효과로 가까운 천체가 크게 보인다.
 27. 3D에서 Pioneer·Ulysses의 "마지막 교신 이후 점선" 구분은 없고, 마지막 교신 지점은 ◆로만 표시(선택/모든 경로 보기 시).
 28. 3D 마커는 키보드 선택 불가, 터치(탭/핀치) 미검증.
-29. GitHub Actions 워크플로는 실행해 보지 않았다(액션 버전 v4/v5 등은 작성 시점 지식 기준이며 최신 여부 미확인). Pages 설정(Source=GitHub Actions)은 사용자가 저장소에서 1회 직접 해야 한다.
+29. 워크플로 기반 배포는 구성하지 않았다(권한 문제). 브랜치 기반 Pages로 대체.
 30. 호스팅 무료 한도는 3rd-party 비교글(수치 불일치 있음)과 GitHub 공식 문서 검색 요약에 근거하며, Cloudflare/Netlify/Vercel 공식 페이지는 확인하지 않았다.
 31. three.js 번들은 esbuild로 로컬 생성한 750KB(gzip 약 195KB) 파일로, 업스트림 배포본과의 바이트 대조는 하지 않았다. 라이선스(MIT) 고지는 `vendor/README.md`에 요약만 있고 번들 내 라이선스 주석은 최소화(minify)로 제거됐을 수 있다.

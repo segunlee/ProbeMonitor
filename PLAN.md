@@ -45,10 +45,10 @@
 조사(2026-11-29, 3rd-party 비교글 + GitHub 공식 문서) 결과 후보:
 | 창구 | 무료 한도(조사 기준) | 비고 |
 |---|---|---|
-| **GitHub Pages (채택)** | 공개 저장소 무료, 사이트 1GB, 대역폭 소프트 100GB/월 (공식 문서) | 저장소 + Actions만으로 끝남, 별도 계정 불필요. 비공개 저장소는 유료 플랜 필요 |
+| **GitHub Pages (채택)** | 공개 저장소 무료, 사이트 1GB, 대역폭 소프트 100GB/월 (공식 문서) | 저장소만으로 끝남, 별도 계정 불필요. 비공개 저장소는 유료 플랜 필요 |
 | Cloudflare Pages | 정적 자산 대역폭 무제한(비교글 다수), 빌드 월 500회 | 대역폭 여유가 가장 큼. 다만 제품이 Workers로 통합되는 중이라는 언급 있음 |
 | Netlify / Vercel | 대역폭 100GB/월 | Vercel Hobby는 비상업 한정 |
 
-선정 이유: 현재 `gh` 로그인 상태이고 사이트가 순수 정적이라 가장 단순. 트래픽이 커지면 같은 `public/`을 Cloudflare Pages(빌드 명령 없음, 출력 디렉터리 `public`)로 옮기면 된다.
+선정 이유: 현재 `gh` 로그인 상태이고 사이트가 순수 정적이라 가장 단순. 트래픽이 커지면 같은 `docs/`을 Cloudflare Pages(빌드 명령 없음, 출력 디렉터리 `docs`)로 옮기면 된다.
 
-**프로젝트 구성**: 사이트 파일을 `public/`으로 이동(배포 대상), 갱신 스크립트 `tools/`, 문서·설정은 루트. `.github/workflows/pages.yml`이 `public/`을 게시. `public/_headers`(Cloudflare/Netlify 캐시), `netlify.toml`은 대안용. 3D 모듈은 ES 모듈이라 `file://`로는 동작하지 않고 http(s) 서버가 필요하다.
+**프로젝트 구성**: 사이트 파일을 `docs/`으로 이동(배포 대상), 갱신 스크립트 `tools/`, 문서·설정은 루트. `.github/workflows/pages.yml`이 `docs/`을 게시. `docs/_headers`(Cloudflare/Netlify 캐시), `netlify.toml`은 대안용. 3D 모듈은 ES 모듈이라 `file://`로는 동작하지 않고 http(s) 서버가 필요하다.

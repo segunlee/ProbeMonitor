@@ -103,7 +103,7 @@ for k,(cid,s,e,step) in PROBES.items():
         rec["lastContact"] = {"date": ed[:10], "xy":[round(lx,3),round(ly,3)], "xyz":[round(lx,3),round(ly,3),round(lz,3)], "sunDistAU": round(math.sqrt(lx*lx+ly*ly+lz*lz),3)}
     print(k, name, e, "sun %.3f AU  earth %.3f AU"%(r,d))
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "data")
 os.makedirs(OUT, exist_ok=True)
 with open(os.path.join(OUT, "trajectories.js"),"w") as f:
     f.write("// 자동 생성 파일 — tools/fetch_horizons.py (수정하지 말고 스크립트로 갱신)\n")
