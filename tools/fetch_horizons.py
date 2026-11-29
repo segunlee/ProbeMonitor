@@ -30,9 +30,52 @@ PROBES = {
   "galileo":    ("-77",  "1989-10-20", "2003-09-21", 10),
   "ulysses":    ("-55",  "1990-10-07", AS_OF, 15),
   "rosetta":    ("-226", "2004-03-03", "2016-09-30", 6),
+  "juno":       ("-61",  "2011-08-07", AS_OF, 8),
+  "hera":       ("-91",  "2024-10-08", AS_OF, 3),
+  "mmx":        ("-239", "2026-10-21", AS_OF, 1),
+  "stardust":   ("-29",  "1999-02-08", "2011-03-12", 10),
+  "deepimpact": ("-140", "2005-01-13", "2013-08-07", 10),
+  "genesis":    ("-47",  "2001-08-12", "2004-09-07", 5),
+  "near":       ("-93",  "1996-02-20", "2001-02-27", 5),
+  "messenger":  ("-236", "2004-08-04", "2015-04-29", 3),
+  "dawn":       ("-203", "2007-09-28", "2018-10-30", 10),
+  "hayabusa":   ("-130", "2009-01-27", "2010-06-12", 7),
+  "mro":        ("-74",  "2005-08-13", AS_OF, 30),
+  "maven":      ("-202", "2013-11-19", AS_OF, 30),
+  "odyssey":    ("-53",  "2001-04-08", AS_OF, 45),
+  "marsexpress":("-41",  "2003-06-03", AS_OF, 45),
+  "tgo":        ("-143", "2016-03-15", AS_OF, 30),
+  "tianwen1":   ("-9901491", "2020-07-24", AS_OF, 30),
+  "mom":        ("-3",   "2013-11-06", AS_OF, 30),
+  "msl":        ("-76",  "2011-11-27", AS_OF, 30),
+  "perseverance":("-168","2020-07-31", AS_OF, 20),
+  "akatsuki":   ("-5",   "2010-05-22", AS_OF, 30),
+  "venusexpress":("-248","2005-11-10", "2014-12-15", 10),
+  "mariner2":   ("-2",   "1962-08-28", "1962-12-30", 2),
+  "danuri":     ("-155", "2022-08-06", AS_OF, 10),
+  "lro":        ("-85",  "2009-06-19", AS_OF, 30),
+  "chandrayaan2":("-152","2019-07-23", AS_OF, 20),
+  "jwst":       ("-170", "2021-12-27", AS_OF, 10),
+  "soho":       ("-21",  "1995-12-04", AS_OF, 30),
+  "euclid":     ("-680", "2023-07-03", AS_OF, 10),
+  "imap":       ("-43",  "2025-09-25", AS_OF, 2),
+  "dscovr":     ("-78",  "2015-02-12", AS_OF, 10),
+  "spitzer":    ("-79",  "2003-08-26", "2020-01-29", 20),
+  "kepler":     ("-227", "2009-03-08", "2018-10-29", 20),
+  "gaia":       ("-139479","2013-12-20", AS_OF, 20),
+  "stereoa":    ("-234", "2006-10-27", AS_OF, 20),
 }
+
 # 종료/교신두절 후에도 궤도를 도는 탐사선: Horizons 예측 궤도로 AS_OF 위치를 추정하고, 마지막 교신/종료 지점을 별도 기록
-PREDICTED = {"pioneer10":"2003-01-23 12:00","pioneer11":"1995-09-30 12:00","ulysses":"2009-06-30 12:00"}
+PREDICTED = {"pioneer10":"2003-01-23 12:00","pioneer11":"1995-09-30 12:00","ulysses":"2009-06-30 12:00",
+  "maven":"2025-12-06 12:00","mom":"2022-04-01 12:00","akatsuki":"2024-04-23 12:00","gaia":"2025-03-27 12:00"}
+# 지구 근방 천체: 지구 중심 좌표(경로 = 최근 N일, 간격)도 저장 → 지구 주변 확대 뷰용
+GEO = {"danuri":(60,"1d"),"lro":(60,"1d"),"chandrayaan2":(60,"1d"),
+  "jwst":(365,"4d"),"soho":(365,"4d"),"euclid":(365,"4d"),"imap":(60,"1d"),"dscovr":(365,"3d")}
+# 행성에 구속된 탐사선(궤도선/로버): Horizons 궤도는 도착 전/일부 구간만 제공 → 경로 = 도착 시점까지, 현재 위치 = 해당 행성 위치
+BOUND = {"mro":("mars","2006-03-09"),"maven":("mars","2014-09-21"),"odyssey":("mars","2001-10-23"),"marsexpress":("mars","2003-12-24"),
+  "tgo":("mars","2016-10-18"),"tianwen1":("mars","2021-02-09"),"mom":("mars","2014-09-23"),"msl":("mars","2012-08-05"),"perseverance":("mars","2021-02-17"),
+  "akatsuki":("venus","2015-12-06")}
 PLANETS = {"mercury":("199",88),"venus":("299",225),"earth":("399",365),"mars":("499",687),
            "jupiter":("599",4333),"saturn":("699",10759),"uranus":("799",30687),"neptune":("899",60190)}
 
@@ -64,7 +107,9 @@ for k,(cid,period) in PLANETS.items():
     _, path = horizons(cid, AS_OF, (datetime.date.fromisoformat(AS_OF)+datetime.timedelta(days=period)).isoformat(), f"{max(2,period//150)}d")
     out["planets"][k] = {"now":[round(v,4) for v in now[0][1:]], "path":[[round(r[1],3),round(r[2],3),round(r[3],3)] for r in path]}
     if k=="earth": earth_now = now[0][1:]
-out["earthPathDates"] = None
+_, mnow = horizons("301", AS_OF, plus1(AS_OF), "1d", center="500@399")
+_, mpath = horizons("301", AS_OF, (datetime.date.fromisoformat(AS_OF)+datetime.timedelta(days=28)).isoformat(), "6h", center="500@399")
+out["moon"] = {"now":[round(v,5) for v in mnow[0][1:]], "path":[[round(r[1],5),round(r[2],5),round(r[3],5)] for r in mpath]}
 
 def earth_at(date):
     _, e = horizons("399", date, plus1(date), "1d")
@@ -72,9 +117,11 @@ def earth_at(date):
 
 for k,(cid,s,e,step) in PROBES.items():
     try:
-        name, rows = horizons(cid, s, e, f"{step}d")
+        bound = BOUND.get(k)
+        name, rows = horizons(cid, s, bound[1] if bound else e, f"{step}d")
         # 마지막(종료/현재) 시점 위치
-        if e == AS_OF: _, last = horizons(cid, e, plus1(e), "1d")
+        if bound: last = [("", *out["planets"][bound[0]]["now"])]
+        elif e == AS_OF: _, last = horizons(cid, e, plus1(e), "1d")
         else:
             t0 = datetime.datetime.fromisoformat(e)
             _, last = horizons(cid, e, (t0+datetime.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M"), "10m")
@@ -92,15 +139,26 @@ for k,(cid,s,e,step) in PROBES.items():
       "earthDistKm": round(d*AU_KM), "sunDistKm": round(r*AU_KM),
       "lightTimeMin": round(d*AU_KM/C_KM_S/60,2),
       "eclipticLatDeg": round(math.degrees(math.asin(z/r)),1),
-      "path": [[round(p[1],3),round(p[2],3),round(p[3],3)] for p in rows] + [[round(x,3),round(y,3),round(z,3)]],
+      "path": [[round(p[1],3),round(p[2],3),round(p[3],3)] for p in rows] + ([] if k in BOUND else [[round(x,3),round(y,3),round(z,3)]]),
     }
     rec = out["probes"][k]
-    rec["positionKind"] = "predicted" if k in PREDICTED else ("current" if e==AS_OF else "final")
-    if k in PREDICTED:
+    rec["positionKind"] = "bound" if k in BOUND else ("predicted" if k in PREDICTED else ("current" if e==AS_OF else "final"))
+    if k in BOUND: rec["boundTo"] = BOUND[k][0]
+    if k in PREDICTED and k not in BOUND:
         ed = PREDICTED[k]; t0 = datetime.datetime.fromisoformat(ed)
         _, lc = horizons(cid, ed, (t0+datetime.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M"), "10m")
         lx,ly,lz = lc[0][1:]
         rec["lastContact"] = {"date": ed[:10], "xy":[round(lx,3),round(ly,3)], "xyz":[round(lx,3),round(ly,3),round(lz,3)], "sunDistAU": round(math.sqrt(lx*lx+ly*ly+lz*lz),3)}
+    if k in GEO:
+        days, gstep = GEO[k]; end = datetime.date.fromisoformat(AS_OF)
+        gstart = max(datetime.date.fromisoformat(s), end - datetime.timedelta(days=days)).isoformat()
+        try:
+            _, gp = horizons(cid, gstart, plus1(AS_OF), gstep, center="500@399")
+            gx,gy,gz = gp[-1][1:]
+            rec["geo"] = {"xyz":[round(gx,5),round(gy,5),round(gz,5)], "distKm": round(math.sqrt(gx*gx+gy*gy+gz*gz)*AU_KM),
+                          "path":[[round(q[1],5),round(q[2],5),round(q[3],5)] for q in gp], "pathDays": days}
+        except Exception as ex:
+            print("GEOFAIL", k, str(ex)[:120], file=sys.stderr)
     print(k, name, e, "sun %.3f AU  earth %.3f AU"%(r,d))
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "data")

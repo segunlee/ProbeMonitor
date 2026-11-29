@@ -14,10 +14,15 @@
   for (const m of META) {
     const t = TRAJ.probes[m.id];
     if (!t) { console.warn("궤적 데이터 없음:", m.id); continue; }
-    items.push(Object.assign({}, m, { t }));
+    items.push(Object.assign({ category: "deep" }, m, { t }));
   }
-
-  const state = { filter: "all", sort: "sun", sel: null, hover: null, cx: 0, cy: 0, scale: 1, R: 190, view: "2d", compress: true, showAll: false };
+  // 같은 천체(화성·금성·달) 주변에 겹치는 탐사선은 화면에서 천체 주위로 흩어서 표시(위치는 동일, 표시 오프셋만 다름)
+  { const groups = {};
+    for (const p of items) { const key = p.t.boundTo || (p.category === "moon" ? "moon" : null); if (key) (groups[key] = groups[key] || []).push(p); }
+    for (const g of Object.values(groups)) g.forEach((p, i) => { p.bi = i; p.bn = g.length; }); }
+  const offsetPx = (p, r) => (p.bn ? [Math.cos((p.bi / p.bn) * 6.2832 - 1.57) * r, Math.sin((p.bi / p.bn) * 6.2832 - 1.57) * r] : [0, 0]);
+  const AU_KM = 149597870.7, BODY_KO = { mars: "화성", venus: "금성" };
+  const state = { filter: "all", cat: "all", sort: "sun", R2d: 190, sel: null, hover: null, cx: 0, cy: 0, scale: 1, R: 190, view: "2d", compress: true, showAll: false };
   let view3d = null;
   const $ = (id) => document.getElementById(id);
   const canvas = $("map"), ctx = canvas.getContext("2d");
@@ -35,21 +40,22 @@
     return Math.round(min * 60) + "초";
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const kindLabel = (p) => p.t.positionKind === "current" ? "현재" : p.t.positionKind === "predicted" ? "예측 현재" : "종료 지점";
+  const kindLabel = (p) => p.t.positionKind === "current" ? "현재" : p.t.positionKind === "predicted" ? "예측 현재" : p.t.positionKind === "bound" ? BODY_KO[p.t.boundTo] + " 궤도·표면" : "종료 지점";
 
   // ---------- 이미지 ----------
   const IMG = window.IMAGES || {};
   const isContain = (p) => /\.png$/i.test((IMG[p.id] || {}).file || "");
-  function imgTag(p, cls) {
+  function imgTag(p, small) {
     const im = IMG[p.id];
     const ph = '<span class="ph">' + esc(p.nameEn.charAt(0)) + "</span>";
     if (!im) return ph;
-    return ph + '<img src="' + esc(im.file) + '" alt="' + esc(p.nameEn + " — " + im.caption) + '" loading="lazy" onerror="this.remove()">';
+    const src = small ? im.file.replace("img/", "img/t/") : im.file;
+    return ph + '<img src="' + esc(src) + '" alt="' + esc(p.nameEn + " — " + im.caption) + '" loading="lazy" ' + (small ? 'onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + esc(im.file) + '\'}else{this.remove()}"' : 'onerror="this.remove()"') + ">";
   }
 
   // ---------- 목록 ----------
   function visibleItems() {
-    let a = items.filter((p) => state.filter === "all" || p.status === state.filter);
+    let a = items.filter((p) => (state.filter === "all" || p.status === state.filter) && (state.cat === "all" || p.category === state.cat));
     const grp = (p) => (p.t.positionKind === "final" ? 1 : 0); // 종료 지점은 현재/예측 거리와 섞어 순위 매기지 않음
     const cmp = {
       sun: (a, b) => grp(a) - grp(b) || b.t.sunDistAU - a.t.sunDistAU,
@@ -65,9 +71,9 @@
       const li = document.createElement("li");
       li.className = p.status + (state.sel === p.id ? " sel" : "");
       li.tabIndex = 0; li.dataset.id = p.id;
-      const tag = p.t.positionKind === "final" ? '<span class="tag">종료 지점</span>' : p.t.positionKind === "predicted" ? '<span class="tag">예측</span>' : "";
+      const tag = p.t.positionKind === "final" ? '<span class="tag">종료 지점</span>' : p.t.positionKind === "predicted" ? '<span class="tag">예측</span>' : p.t.positionKind === "bound" ? '<span class="tag">' + BODY_KO[p.t.boundTo] + ' 주변</span>' : p.region ? '<span class="tag">지구 주변</span>' : "";
       const dist = state.sort === "earth" ? p.t.earthDistAU : p.t.sunDistAU;
-      li.innerHTML = '<div class="thumb' + (isContain(p) ? " contain" : "") + '">' + imgTag(p) + '</div><div><div class="nm">' + esc(p.name) + tag + '</div><div class="sub">' +
+      li.innerHTML = '<div class="thumb' + (isContain(p) ? " contain" : "") + '">' + imgTag(p, true) + '</div><div><div class="nm">' + esc(p.name) + tag + '</div><div class="sub">' +
         esc(p.agency) + " · " + p.launch + " · " + (p.status === "active" ? "활동 중" : "종료") +
         '</div></div><div class="dist">' + fmtAU(dist) + "<small>" + (state.sort === "earth" ? "지구에서" : "태양에서") + "</small></div>";
       li.addEventListener("click", () => select(p.id));
@@ -81,7 +87,7 @@
 
   // ---------- 상세 ----------
   function renderEmpty(box) {
-    const live = items.filter((p) => p.t.positionKind !== "final");
+    const live = items.filter((p) => p.status === "active" && !p.region);
     const far = live.reduce((a, b) => (b.t.sunDistAU > a.t.sunDistAU ? b : a)), near = live.reduce((a, b) => (b.t.sunDistAU < a.t.sunDistAU ? b : a));
     const close = live.reduce((a, b) => (b.t.earthDistAU < a.t.earthDistAU ? b : a));
     const fact = (label, p, val) => '<div class="fact" data-id="' + p.id + '"><small>' + label + "</small><b>" + esc(p.name) + "</b><span>" + val + "</span></div>";
@@ -94,7 +100,7 @@
     const box = $("detail"), p = items.find((x) => x.id === state.sel);
     if (!p) return renderEmpty(box);
     const t = p.t, dxy = Math.hypot(t.xyz[0], t.xyz[1]), im = IMG[p.id];
-    const when = t.positionKind === "current" ? TRAJ.asOf + " 기준" : t.positionKind === "predicted" ? TRAJ.asOf + " 기준 · 교신 두절 후 Horizons 예측 궤도에 의한 추정" : "임무 종료 시점(" + t.positionDate + ") 기준";
+    const when = t.positionKind === "bound" ? TRAJ.asOf + " 기준 · 위치는 " + BODY_KO[t.boundTo] + "과 동일(수천 km 이내). 지도에서는 겹침을 피하려 행성 주위에 흩어 표시" : p.region ? TRAJ.asOf + " 기준 · 지구에서 " + fmtKm(t.geo.distKm) + " (지구 중심). '지구 주변' 뷰에서 확대 표시" : t.positionKind === "current" ? TRAJ.asOf + " 기준" : t.positionKind === "predicted" ? TRAJ.asOf + " 기준 · 교신 두절 후 Horizons 예측 궤도에 의한 추정" : "임무 종료 시점(" + t.positionDate + ") 기준";
     const credit = im ? esc(im.caption) + " · " + (im.author ? esc(im.author) + " · " : "") + '<a href="' + esc(im.page) + '" target="_blank" rel="noopener">' + esc(im.license || "출처") + "</a>" : "";
     let h = '<div class="hero' + (isContain(p) ? " contain" : "") + '">' + imgTag(p) + '<button class="close" type="button" aria-label="선택 해제" id="closeDetail">×</button>' + (im ? '<div class="cap">' + credit + "</div>" : "") + "</div>";
     h += '<div class="dbody"><h2>' + esc(p.name) + '</h2><div class="en">' + esc(p.nameEn) + ' <span class="badge ' + p.status + '">' + (p.status === "active" ? "활동 중" : "종료") + "</span></div>";
@@ -118,6 +124,13 @@
   function refresh() { draw(); if (view3d) view3d.update(); }
   function select(id) {
     state.sel = state.sel === id ? null : id;
+    const sp = items.find((p) => p.id === state.sel);
+    if (sp && sp.region && state.view !== "earth") setView("earth");
+    else if (sp && !sp.region && state.view === "earth") setView("2d");
+    if (sp && state.view === "2d") { // 선택한 탐사선이 화면 밖이면 알맞은 배율로 자동 전환
+      const need = [2, 7, 50, 190].find((r) => r >= sp.t.sunDistAU * 1.05) || 190;
+      if (sp.t.boundTo && state.R > 7) setRadius(2); else if (need > state.R) setRadius(need);
+    }
     renderList(); renderDetail(); refresh();
     if (view3d && state.view === "3d") view3d.focus(state.sel);
   }
@@ -130,7 +143,7 @@
     const r = Math.hypot(p[0], p[1], z); if (r < 1e-9) return [0, 0, 0];
     const k = Math.sqrt(r) / r; return [p[0] * k, p[1] * k, z * k];
   }
-  const fR = (r) => (state.compress ? Math.sqrt(r) : r);
+  const fR = (r) => (state.compress && state.view !== "earth" ? Math.sqrt(r) : r);
   const toScr = (x, y) => [W / 2 + (x - state.cx) * state.scale, H / 2 - (y - state.cy) * state.scale];
   const P2 = (p) => { const w = warp(p); return toScr(w[0], w[1]); };
   function setRadius(R) {
@@ -171,9 +184,48 @@
   function drawStars() {
     for (const [x, y, z] of STARS) { ctx.fillStyle = "rgba(190,205,240," + (0.15 + z * 0.45).toFixed(2) + ")"; ctx.fillRect(x * W, y * H, z > 0.85 ? 1.6 : 1, z > 0.85 ? 1.6 : 1); }
   }
+  function drawEarth() {
+    const [sx, sy] = toScr(0, 0), km = (v) => v / AU_KM;
+    ctx.font = "11px system-ui, sans-serif"; ctx.lineWidth = 1;
+    for (const [k, lab] of [[100000, "10만 km"], [384400, "38.4만 km (달 평균 거리)"], [1000000, "100만 km"], [1500000, "150만 km (L1·L2 부근)"]]) {
+      const rp = km(k) * state.scale; if (rp < 14 || rp > Math.max(W, H) * 2) continue;
+      ctx.strokeStyle = "#1c2646"; ctx.beginPath(); ctx.arc(sx, sy, rp, 0, 7); ctx.stroke(); ctx.fillStyle = "#4b5a86"; ctx.fillText(lab, sx + rp * 0.72 + 4, sy - rp * 0.72 - 3);
+    }
+    // 달 궤도와 달
+    ctx.strokeStyle = "#3a4a7a"; ctx.setLineDash([3, 4]); ctx.beginPath();
+    TRAJ.moon.path.forEach((q, i) => { const [x, y] = toScr(q[0], q[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]);
+    const [mx, my] = toScr(TRAJ.moon.now[0], TRAJ.moon.now[1]);
+    // L1/L2(태양-지구 방향 약 150만 km)
+    const e = TRAJ.planets.earth.now, el = Math.hypot(e[0], e[1]), ux = -e[0] / el, uy = -e[1] / el;
+    for (const [nm, sgn] of [["L1(태양 쪽)", 1], ["L2", -1]]) {
+      const [lx, ly] = toScr(ux * 0.01 * sgn, uy * 0.01 * sgn);
+      ctx.strokeStyle = "#7aa2ff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lx - 4, ly - 4); ctx.lineTo(lx + 4, ly + 4); ctx.moveTo(lx + 4, ly - 4); ctx.lineTo(lx - 4, ly + 4); ctx.stroke();
+      ctx.fillStyle = "#7aa2ff"; ctx.fillText(nm, lx + 7, ly + 4);
+    }
+    { const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 22); g.addColorStop(0, "rgba(90,169,255,.5)"); g.addColorStop(1, "rgba(90,169,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 22, 0, 7); ctx.fill();
+      ctx.fillStyle = "#5aa9ff"; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 7); ctx.fill(); ctx.fillStyle = "#8d99b8"; ctx.fillText("지구", sx + 9, sy - 8); }
+    ctx.fillStyle = "#b8c0d4"; ctx.beginPath(); ctx.arc(mx, my, 4, 0, 7); ctx.fill(); ctx.fillStyle = "#8d99b8"; ctx.fillText("달", mx + 7, my - 6);
+    // 탐사선
+    const vis = visibleItems().filter((p) => p.region), P = (p) => { const o = offsetPx(p, 11), q = toScr(p.t.geo.xyz[0], p.t.geo.xyz[1]); return p.category === "moon" ? [mx + o[0], my + o[1]] : q; };
+    const pathOf = (p, sel) => { ctx.strokeStyle = p.status === "active" ? COL.act : COL.end; ctx.lineWidth = sel ? 2.2 : 1.1; ctx.globalAlpha = sel ? 1 : 0.5; ctx.beginPath();
+      p.t.geo.path.forEach((q, i) => { const [x, y] = toScr(q[0], q[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.globalAlpha = 1; };
+    if (state.showAll) vis.forEach((p) => p.id !== state.sel && pathOf(p, false));
+    const sp = vis.find((p) => p.id === state.sel); if (sp && sp.category !== "moon") pathOf(sp, true);
+    markers = []; const placed = [];
+    for (const p of vis.slice().sort((a, b) => (b.id === state.sel) - (a.id === state.sel))) {
+      const [x, y] = P(p), col = p.status === "active" ? COL.act : COL.end, sel = p.id === state.sel;
+      markers.push({ id: p.id, x, y });
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, sel ? 6.5 : 4.5, 0, 7); ctx.fill();
+      if (sel || state.hover === p.id) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke(); }
+      const label = p.nameEn, w = ctx.measureText(label).width, box = [x + 9, y - 7, w, 12];
+      if (!sel && placed.some((b) => box[0] < b[0] + b[2] && box[0] + box[2] > b[0] && box[1] < b[1] + b[3] && box[1] + box[3] > b[1])) continue;
+      placed.push(box); ctx.fillStyle = sel ? "#fff" : "#c6d0ea"; ctx.fillText(label, x + 9, y + 4);
+    }
+  }
   function draw() {
     ctx.clearRect(0, 0, W, H);
     drawStars();
+    if (state.view === "earth") return drawEarth();
     ctx.font = "11px system-ui, sans-serif";
     const [sx, sy] = toScr(0, 0);
     // 거리 눈금
@@ -195,7 +247,7 @@
     { const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26); g.addColorStop(0, "rgba(255,210,77,.55)"); g.addColorStop(1, "rgba(255,210,77,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#ffd24d"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 7); ctx.fill();
     // 탐사선 경로: 비선택 먼저, 선택 마지막
-    const vis = visibleItems();
+    const vis = visibleItems().filter((p) => !p.region);
     if (state.showAll) for (const p of vis) if (p.id !== state.sel) drawProbePath(p, false, !!state.sel);
     const selP = vis.find((p) => p.id === state.sel); if (selP) drawProbePath(selP, true, false);
     // 마커
@@ -203,7 +255,7 @@
     const placed = [];
     const order = vis.slice().sort((a, b) => (b.id === state.sel) - (a.id === state.sel));
     for (const p of order) {
-      const [x, y] = P2(p.t.xyz);
+      let [x, y] = P2(p.t.xyz); { const o = offsetPx(p, 11); x += o[0]; y += o[1]; }
       const col = p.status === "active" ? COL.act : COL.end, sel = p.id === state.sel;
       markers.push({ id: p.id, x, y });
       if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
@@ -256,24 +308,34 @@
   }, { passive: false });
   $("zoom").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setRadius(+b.dataset.r); });
   $("filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.f; document.querySelectorAll("#filter button").forEach((x) => x.classList.toggle("on", x === b)); if (state.sel && !visibleItems().some((p) => p.id === state.sel)) state.sel = null; renderList(); renderDetail(); refresh(); });
+  $("cat").addEventListener("change", (e) => { state.cat = e.target.value; if (state.sel && !visibleItems().some((p) => p.id === state.sel)) state.sel = null; if (state.cat === "moon") setView("earth"); else if (state.view === "earth" && state.cat !== "observatory") setView("2d"); renderList(); renderDetail(); refresh(); });
   $("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
   window.addEventListener("resize", resize);
 
   function updateNote() {
-    $("scaleNote").textContent = state.view === "3d" ? "황도면 기준 3D 개략도 · " + (state.compress ? "거리 √ 압축(비례 아님)" : "선형 스케일(내행성은 매우 작게 보임)")
+    $("scaleNote").textContent = state.view === "earth" ? "지구 주변 확대 · 선형 스케일 · 지구 중심 비회전 좌표(황도 J2000)의 황도면 투영 · L1/L2 궤도는 1년 주기 큰 고리로 보임"
+      : state.view === "3d" ? "황도면 기준 3D 개략도 · " + (state.compress ? "거리 √ 압축(비례 아님)" : "선형 스케일(내행성은 매우 작게 보임)")
       : "황도면 위에서 본 투영도 · " + (state.compress ? "거리 √ 압축(비례 아님)" : "선형 스케일");
   }
+  const ZOOMS = { sun: [[2, "내부 ~2 AU"], [7, "목성권 ~7 AU"], [50, "외행성 ~50 AU"], [190, "심우주 ~190 AU"]], earth: [[0.0008, "지구 근처 ~12만 km"], [0.0035, "달 궤도 ~52만 km"], [0.012, "L1·L2 ~180만 km"]] };
+  function renderZoom(kind) {
+    $("zoom").innerHTML = ZOOMS[kind].map(([r, t]) => '<button data-r="' + r + '" type="button">' + t + "</button>").join("");
+  }
   async function setView(v) {
-    state.view = v;
+    const prev = state.view; state.view = v;
     document.querySelectorAll("#viewSeg button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
     $("zoom").hidden = v === "3d"; $("resetView").hidden = v !== "3d";
+    document.querySelector("label.chk:has(#optCompress)").hidden = v === "earth";
     canvas.style.display = v === "3d" ? "none" : "block";
+    if (prev !== "earth" && v === "earth") state.R2d = state.R;
+    if (v === "earth") { renderZoom("earth"); state.R = 0.0035; }
+    else if (prev === "earth") { renderZoom("sun"); state.R = state.R2d; }
     updateNote();
     if (v === "3d") {
       try {
         if (!view3d) {
           const mod = await import("./view3d.js");
-          view3d = mod.createView3D($("map3d"), { TRAJ, items, state, warp, visibleIds: () => visibleItems().map((p) => p.id), onSelect: select });
+          view3d = mod.createView3D($("map3d"), { TRAJ, items, state, warp, visibleIds: () => visibleItems().filter((p) => !p.region).map((p) => p.id), onSelect: select });
         }
         view3d.show(); view3d.update(); if (state.sel) view3d.focus(state.sel);
       } catch (err) {
@@ -291,5 +353,5 @@
 
   renderList(); renderDetail(); resize();
   // 테스트/디버그용
-  window.__probeMonitor = { state, select, setRadius, items, setView, warp, P2, get view3d() { return view3d; } };
+  window.__probeMonitor = { drawEarth, state, select, setRadius, items, setView, warp, P2, get view3d() { return view3d; } };
 })();

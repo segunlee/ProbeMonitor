@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#05070d" />
-    <meta name="description" content="지구를 떠난 우주 탐사선 19기의 비행 경로와 현재 위치를 2D·3D 개략도로 보여줍니다. 데이터: NASA/JPL Horizons" />
+    <meta name="description" content="지구를 떠난 우주 탐사선 50여 기의 비행 경로와 현재 위치를 2D·3D 개략도로 보여줍니다. 데이터: NASA/JPL Horizons" />
     <title>Probe Monitor — 우주 탐사선 위치·경로</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
@@ -30,6 +30,15 @@
             <button type="button" data-f="active">활동 중</button>
             <button type="button" data-f="ended">종료</button>
           </div>
+          <label class="sort">분류
+            <select id="cat">
+              <option value="all">전체</option>
+              <option value="deep">심우주·소행성·외행성</option>
+              <option value="mars_venus">화성·금성</option>
+              <option value="moon">달</option>
+              <option value="observatory">지구 근방·관측소</option>
+            </select>
+          </label>
           <label class="sort">정렬
             <select id="sort">
               <option value="sun">태양 거리 ↓</option>
@@ -46,7 +55,7 @@
       <main class="panel map-pane">
         <div class="map-top">
           <div class="tools">
-            <div class="seg" id="viewSeg"><button data-v="2d" class="on" type="button">2D 평면</button><button data-v="3d" type="button">3D</button></div>
+            <div class="seg" id="viewSeg"><button data-v="2d" class="on" type="button">2D 평면</button><button data-v="3d" type="button">3D</button><button data-v="earth" type="button">지구 주변</button></div>
             <label class="chk"><input type="checkbox" id="optCompress" checked /> 거리 압축(√)</label>
             <label class="chk"><input type="checkbox" id="optAll" /> 모든 경로</label>
             <button id="resetView" type="button" hidden>시점 초기화</button>
@@ -61,7 +70,7 @@
           <button data-r="50" type="button">외행성 ~50 AU</button>
           <button data-r="190" type="button" class="on">심우주 ~190 AU</button>
         </div>
-        <div class="legend"><span class="dot act"></span>활동 중 <span class="dot end"></span>종료 <span class="dot pred"></span>예측 위치 <span class="x">✕</span>마지막 교신 · 휠 줌 · 드래그 이동(3D 회전) · 경로는 선택한 탐사선만 표시</div>
+        <div class="legend"><span class="dot act"></span>활동 중 <span class="dot end"></span>종료 <span class="dot pred"></span>예측 위치 <span class="x">✕</span>마지막 교신 · 휠 줌 · 드래그 이동 · 경로는 선택한 탐사선만 · 지구·달 근방은 '지구 주변' 탭</div>
       </main>
 
       <section class="panel detail-pane" id="detail" aria-live="polite"></section>

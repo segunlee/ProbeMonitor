@@ -1,3 +1,35 @@
+# Probe Monitor v1.3 — 결과 보고
+
+## 000. v1.3 탐사선 확대 (19기 → 53기)
+요청에 따라 5개 묶음을 모두 추가했다(+34기). 분류 필터(심우주·소행성·외행성 29 / 화성·금성 12 / 달 3 / 지구 근방·관측소 9)와 새 '지구 주변' 뷰를 추가.
+
+**추가 탐사선(34)**
+- 심우주·소행성: Juno, Hera, MMX, Stardust, Deep Impact(EPOXI), Genesis, NEAR Shoemaker, MESSENGER, Dawn, Hayabusa
+- 화성·금성: MRO, MAVEN(종료), Mars Odyssey, Mars Express, ExoMars TGO, Tianwen-1(궤도선), Mangalyaan(종료), Curiosity, Perseverance, Akatsuki(종료), Venus Express(종료), Mariner 2(종료)
+- 달: Danuri, LRO, Chandrayaan-2 궤도선
+- 지구 근방·관측소: JWST, SOHO, Euclid, IMAP, DSCOVR(이상 L1/L2 지구 주변 뷰), Spitzer(종료), Kepler(종료), Gaia(종료·퇴역 궤도), STEREO-A
+
+**요청 묶음이었으나 넣지 못한 것**: Tianwen-2, Hope(UAE), Queqiao, Chang'e 시리즈, Mariner 4·10, Viking, Pioneer Venus, Magellan, Giotto, Suisei — Horizons 조회에서 ID를 찾지 못했다(검색 미조회). Chandrayaan-3 착륙선(데이터가 2023-09-06까지), CAPSTONE(데이터가 2026-08-14까지) — 현재 위치를 얻을 수 없어 제외. 이 외에도 많은 탐사선이 빠져 있다(전체 목록 아님).
+
+**처리 방식**
+- 화성·금성에 구속된 궤도선·로버(MRO, MAVEN, Odyssey, Mars Express, TGO, Tianwen-1, MOM, Curiosity, Perseverance, Akatsuki): Horizons 궤도 데이터가 행성 도착 전까지만(또는 중간까지만) 있어, 경로는 도착 시점까지 표시하고 현재 위치는 해당 행성(화성/금성) 위치로 대체했다("bound" 종류). 실제 탐사선 위치와 수천 km 이내로 같으며 지도에서는 겹침을 피하려 행성 주위에 흩어 표시(표시 오프셋일 뿐 위치 정보 아님).
+- 지구·달 근방 천체(Danuri, LRO, Chandrayaan-2, JWST, SOHO, Euclid, IMAP, DSCOVR): 태양 중심 지도에서는 지구와 겹치므로 숨기고, '지구 주변' 뷰(지구 중심 선형 스케일, 달 궤도·L1/L2 표시)에서 표시. 이 좌표계는 지구와 함께 도는 회전 좌표가 아니라 황도 J2000 비회전 좌표다(L1/L2 궤도가 1년 주기 큰 고리로 보임).
+- 사진 33장 추가(총 50장, 약 11MB; 목록용 200px 썸네일 `docs/img/t/` 별도). 라이선스: Public domain 40, CC BY/BY-SA 계열 9, GODL-India 2(MOM·Chandrayaan-2), KOGL Type 1 1(다누리). STEREO-A는 후보를 찾지 못해 사진 없음(머리글자 대체).
+- 검증(헤드리스 Chrome): 콘솔 오류 0건, 목록 53개, 분류별 개수(12/3/9), 지구 주변 뷰 전환·자동 전환(달·관측소 선택 시), 화성 궤도선 선택 시 자동 확대, 3D에서 Tianwen-1 선택, 2D 복귀 시 배율 복원.
+
+**v1.3 추가 미검증·한계 (전수)**
+1. 신규 34기의 임무 상태 확인 수준(`confidence`): 공식 페이지 근거 — MMX(JAXA 보도자료), MAVEN(보도 다수·NASA 종료 선언 보도), Gaia(ESA); 보도·검색 요약 — Juno(보도 엇갈림, '운용 여부 불확실'로 표기), Hera(도착 시기 2026-10~12로 엇갈림, 도착 확인 못함), MRO·Odyssey·TGO(NASA 중계망 언급), Mars Express·Tianwen-1(초록·보도), Danuri, Chandrayaan-2, JWST; 사전 지식(2026-11 재확인 안 함) — LRO, SOHO, Euclid, IMAP, DSCOVR, STEREO-A, Curiosity, Perseverance, Mangalyaan 종료일, Akatsuki 종료, 모든 종료된 고전 임무(날짜·경로).
+2. Juno가 2026-11에 실제로 운용 중인지는 확인하지 못했다.
+3. Hera가 이미 쌍소행성계에 도착했는지는 확인하지 못했다(현재 위치는 Horizons 값만 표시).
+4. Perseverance·MAVEN·Tianwen-1·MOM의 Horizons 데이터 한계 때문에 현재 위치는 화성 위치 대체이며, 탐사선 자체의 궤도 좌표는 아니다. Curiosity·MRO·Odyssey·Mars Express·TGO는 Horizons 값이 화성 위치와 사실상 동일한 것을 확인했으나, 세부 편차는 확인하지 않았다.
+5. Hayabusa(1세대)는 Horizons 데이터가 2009-01-27 이후만 있어 경로가 이토카와 체류 구간 이후만 표시된다(앞 구간 누락). Mariner 2는 Horizons 범위가 1962-12-30까지다. Stardust(2011-03-12), Dawn(2018-10-30), Deep Impact(2013-08-07) 등의 종료 지점은 Horizons 데이터 끝 시각이며 실제 종료일과 며칠 차이가 날 수 있다.
+6. Akatsuki 교신 두절 시점, MOM 종료일은 사전 지식이며 예측/종료 위치 표기를 쓰지 않고 행성 위치로 처리했다.
+7. 지구 주변 뷰: 지구 중심 비회전 좌표, 황도면 투영(z 무시), 달 궤도는 기준일부터 28일치 샘플. L1/L2 표시는 지구-태양 방향 0.01 AU 근사값이며 실제 라그랑주점 위치와 다르다. 지구 반지름·달 반지름은 크기를 그리지 않는다(표시 아이콘). 달 주변 3기(Danuri, LRO, Chandrayaan-2)는 달 위치 주위에 흩어 표시한다(달 주위 실제 궤도는 표현 안 함). 이 뷰는 3D로 제공하지 않는다.
+8. 3D 뷰: 지구·달 근방 천체는 표시하지 않는다. 화성·금성 궤도선은 행성 주위에 흩어 표시된다. 53기가 겹쳐 라벨 일부가 생략된다.
+9. 사진: 신규 33장은 파일 제목·메타데이터로 골랐고 일부(LRO 조립 사진, JWST 주경 사진, Euclid 클린룸 사진, Curiosity 셀피 등)는 탐사선 전체 모습이 아니거나 임무 상태와 무관한 사진이다. 대부분 화면에서 육안 확인하지 않았다(확인한 것: MAVEN, 다누리, JWST, Tianwen-1 상세). 저작자 문자열 자동 추출(부정확·잘림 가능). GODL-India·KOGL 라이선스의 재사용 조건은 검토하지 않았다.
+10. 데이터 규모: `trajectories.js` 약 1MB, 이미지 11MB(`docs/img`)로 첫 로드가 이전보다 무겁다(썸네일은 지연 로딩). 모바일 데이터 환경 성능은 시험하지 않았다.
+11. 이전 v1.0~v1.2의 미검증 항목은 아래 그대로 유효하다.
+
 # Probe Monitor v1.2 — 결과 보고
 
 ## 00. v1.2 리디자인 (v1.1 이후)

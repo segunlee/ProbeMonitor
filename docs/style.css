@@ -29,7 +29,7 @@ button { cursor: pointer; }
 .list-pane { padding: 12px; }
 
 /* 목록 */
-.controls { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; position: sticky; top: -12px; padding: 12px 0 8px; margin-top: -12px; background: linear-gradient(var(--bg), transparent); z-index: 2; background: rgba(12,17,32,.85); backdrop-filter: blur(10px); border-radius: 12px 12px 0 0; }
+.controls { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; position: sticky; top: -12px; padding: 12px 0 8px; margin-top: -12px; background: linear-gradient(var(--bg), transparent); z-index: 2; background: rgba(12,17,32,.85); backdrop-filter: blur(10px); border-radius: 12px 12px 0 0; }
 .chips { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 10px; border: 1px solid var(--line); }
 .chips button { background: none; border: 0; padding: 5px 10px; border-radius: 8px; font-size: .78rem; color: var(--mute); }
 .chips button.on { background: rgba(122,162,255,.2); color: #fff; }

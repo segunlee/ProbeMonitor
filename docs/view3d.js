@@ -82,6 +82,7 @@ export function createView3D(host, api) {
     // 탐사선
     for (const p of items) {
       const col = p.status === "active" ? ACT : END, pos = V(p.t.xyz), o = { group: new THREE.Group() };
+      if (p.bn && p.t.positionKind === "bound") { const a = (p.bi / p.bn) * 6.2832; pos.x += Math.cos(a) * 0.22 * k; pos.z += Math.sin(a) * 0.22 * k; }
       const predicted = p.t.positionKind === "predicted";
       o.mesh = new THREE.Mesh(new THREE.SphereGeometry(0.09 * k, 16, 12), new THREE.MeshBasicMaterial({ color: col, wireframe: predicted }));
       o.hit = new THREE.Mesh(new THREE.SphereGeometry(0.3 * k, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));

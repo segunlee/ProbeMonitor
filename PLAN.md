@@ -10,7 +10,9 @@
 
 **제외 규칙(v1)**: 한 행성 주위만 도는/내려앉는 임무(Juno, Mars 궤도선·착륙선, MESSENGER, Tianwen-1 등), 지구-달 계, 지구 근방 L1/L2 천문대(JWST 등), 단순 달 탐사선. 이유: 이 사이트의 주제는 "일심 궤적"이며 위 임무는 좁은 영역에 머물러 개략도에서 구분되지 않는다. (BepiColombo는 8년 순항이 핵심이므로 포함.)
 
-**수록 19기**: Voyager 1/2, Pioneer 10/11, New Horizons, Parker Solar Probe, Solar Orbiter, BepiColombo, JUICE, Europa Clipper, Psyche, Hayabusa2, OSIRIS-REx(OSIRIS-APEX), DART, Lucy, Cassini, Galileo, Ulysses, Rosetta.
+**수록 19기(v1.0)**: Voyager 1/2, Pioneer 10/11, New Horizons, Parker Solar Probe, Solar Orbiter, BepiColombo, JUICE, Europa Clipper, Psyche, Hayabusa2, OSIRIS-REx(OSIRIS-APEX), DART, Lucy, Cassini, Galileo, Ulysses, Rosetta.
+
+**v1.3 확대(+34기, 총 53기)**: 사용자 요청으로 제외 규칙을 완화해 화성·금성 궤도선/로버, 달 탐사선, 지구 근방·L1/L2 관측소, 종료된 고전 임무를 추가했다. 분류는 심우주 / 화성·금성 / 달 / 지구 근방·관측소. 지구·달 근방 천체는 '지구 주변' 확대 뷰로, 행성에 구속된 궤도선·로버는 행성 위치로 표시한다(RESULT.md 참조).
 
 ## 3. 데이터 출처
 | 데이터 | 출처 |
