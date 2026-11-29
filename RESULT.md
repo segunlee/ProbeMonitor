@@ -110,3 +110,11 @@ v1.1부터 3D 모듈이 ES 모듈이므로 `file://`로 열면 3D가 동작하�
 29. 워크플로 기반 배포는 구성하지 않았다(권한 문제). 브랜치 기반 Pages로 대체.
 30. 호스팅 무료 한도는 3rd-party 비교글(수치 불일치 있음)과 GitHub 공식 문서 검색 요약에 근거하며, Cloudflare/Netlify/Vercel 공식 페이지는 확인하지 않았다.
 31. three.js 번들은 esbuild로 로컬 생성한 750KB(gzip 약 195KB) 파일로, 업스트림 배포본과의 바이트 대조는 하지 않았다. 라이선스(MIT) 고지는 `vendor/README.md`에 요약만 있고 번들 내 라이선스 주석은 최소화(minify)로 제거됐을 수 있다.
+
+## 8. 배포 결과 (2026-11-29)
+- 저장소: https://github.com/segunlee/ProbeMonitor (공개). GitHub Pages: main 브랜치 `/docs`, 빌드 상태 `built`.
+- 접속 주소: **https://www.sgios.cloud/ProbeMonitor/** (사용자 계정에 설정된 커스텀 도메인이 적용되어 `segunlee.github.io/ProbeMonitor/`는 이 주소로 리다이렉트됨). 확인: HTTP 200, 정적 파일 6종(main.js, view3d.js, three 번들, 데이터 2종, CSS) 200.
+- 라이브 URL에서 헤드리스 Chrome으로 3D 전환 → 마커 클릭 선택 → 필터 연동 재검증: 콘솔 오류 0건.
+- 경위: 처음 계획한 GitHub Actions 워크플로는 `gh` 토큰에 `workflow` 권한이 없어 푸시가 거부되었고(브라우저 OAuth 필요), 브랜치 기반 Pages(`/docs`)로 전환했다.
+- 미검증: 실제 사용자 브라우저/모바일에서의 접속, `http://`와 `https://` 중 HTTPS 강제는 꺼져 있음(`https_enforced: false`), 커스텀 도메인 DNS·인증서 상태는 GitHub API 응답만 확인.
+- 공개된 정보: 커밋 작성자 이름/이메일(GitHub 프로필의 공개 이메일과 동일), 저장소 소유자명.
