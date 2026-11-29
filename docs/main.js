@@ -4,9 +4,9 @@
   const TRAJ = window.TRAJ, META = window.PROBES;
   if (!TRAJ || !META) { document.body.textContent = "데이터 파일을 불러오지 못했습니다."; return; }
 
-  document.getElementById("asOf").textContent = TRAJ.asOf + " (TDB 00:00)";
+  document.getElementById("asOf").textContent = TRAJ.asOf;
 
-  const COL = { act: "#4fd1c5", end: "#e0a458", planet: "#6d86c7" };
+  const COL = { act: "#5eead4", end: "#f5b86b", planet: "#7d93d6" };
   const PLANET_KO = { mercury: "수성", venus: "금성", earth: "지구", mars: "화성", jupiter: "목성", saturn: "토성", uranus: "천왕성", neptune: "해왕성" };
 
   // 메타와 궤적 결합
@@ -37,6 +37,16 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const kindLabel = (p) => p.t.positionKind === "current" ? "현재" : p.t.positionKind === "predicted" ? "예측 현재" : "종료 지점";
 
+  // ---------- 이미지 ----------
+  const IMG = window.IMAGES || {};
+  const isContain = (p) => /\.png$/i.test((IMG[p.id] || {}).file || "");
+  function imgTag(p, cls) {
+    const im = IMG[p.id];
+    const ph = '<span class="ph">' + esc(p.nameEn.charAt(0)) + "</span>";
+    if (!im) return ph;
+    return ph + '<img src="' + esc(im.file) + '" alt="' + esc(p.nameEn + " — " + im.caption) + '" loading="lazy" onerror="this.remove()">';
+  }
+
   // ---------- 목록 ----------
   function visibleItems() {
     let a = items.filter((p) => state.filter === "all" || p.status === state.filter);
@@ -57,35 +67,52 @@
       li.tabIndex = 0; li.dataset.id = p.id;
       const tag = p.t.positionKind === "final" ? '<span class="tag">종료 지점</span>' : p.t.positionKind === "predicted" ? '<span class="tag">예측</span>' : "";
       const dist = state.sort === "earth" ? p.t.earthDistAU : p.t.sunDistAU;
-      li.innerHTML = '<span class="dot"></span><div><div class="nm">' + esc(p.name) + tag + '</div><div class="sub">' +
+      li.innerHTML = '<div class="thumb' + (isContain(p) ? " contain" : "") + '">' + imgTag(p) + '</div><div><div class="nm">' + esc(p.name) + tag + '</div><div class="sub">' +
         esc(p.agency) + " · " + p.launch + " · " + (p.status === "active" ? "활동 중" : "종료") +
-        '</div></div><div class="dist">' + fmtAU(dist) + '<div class="sub">' + (state.sort === "earth" ? "지구" : "태양") + "</div></div>";
+        '</div></div><div class="dist">' + fmtAU(dist) + "<small>" + (state.sort === "earth" ? "지구에서" : "태양에서") + "</small></div>";
       li.addEventListener("click", () => select(p.id));
       li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(p.id); } });
       ul.appendChild(li);
     }
+    const act = items.filter((p) => p.status === "active").length;
+    $("statTotal").textContent = "탐사선 " + items.length + "기";
+    $("statActive").textContent = "활동 중 " + act;
   }
 
   // ---------- 상세 ----------
+  function renderEmpty(box) {
+    const live = items.filter((p) => p.t.positionKind !== "final");
+    const far = live.reduce((a, b) => (b.t.sunDistAU > a.t.sunDistAU ? b : a)), near = live.reduce((a, b) => (b.t.sunDistAU < a.t.sunDistAU ? b : a));
+    const close = live.reduce((a, b) => (b.t.earthDistAU < a.t.earthDistAU ? b : a));
+    const fact = (label, p, val) => '<div class="fact" data-id="' + p.id + '"><small>' + label + "</small><b>" + esc(p.name) + "</b><span>" + val + "</span></div>";
+    box.innerHTML = '<div class="detail-empty"><h2>탐사선을 선택하세요</h2><p>목록이나 지도의 마커를 누르면 사진, 현재 거리, 광행시간, 비행 경로가 여기에 표시되고 지도에 경로가 그려집니다.</p><div class="facts">' +
+      fact("태양에서 가장 먼 탐사선", far, fmtAU(far.t.sunDistAU)) + fact("태양에 가장 가까운 탐사선", near, fmtAU(near.t.sunDistAU)) + fact("지금 지구와 가장 가까운 탐사선", close, fmtAU(close.t.earthDistAU)) +
+      '</div><p class="fineprint" style="margin-top:16px">기준일 ' + esc(TRAJ.asOf) + ' · 종료 지점 항목은 위 비교에서 제외했습니다.</p></div>';
+    box.querySelectorAll(".fact").forEach((f) => f.addEventListener("click", () => select(f.dataset.id)));
+  }
   function renderDetail() {
     const box = $("detail"), p = items.find((x) => x.id === state.sel);
-    if (!p) { box.innerHTML = '<p class="placeholder">목록이나 지도에서 탐사선을 선택하세요.</p>'; return; }
-    const t = p.t, dxy = Math.hypot(t.xyz[0], t.xyz[1]);
+    if (!p) return renderEmpty(box);
+    const t = p.t, dxy = Math.hypot(t.xyz[0], t.xyz[1]), im = IMG[p.id];
     const when = t.positionKind === "current" ? TRAJ.asOf + " 기준" : t.positionKind === "predicted" ? TRAJ.asOf + " 기준 · 교신 두절 후 Horizons 예측 궤도에 의한 추정" : "임무 종료 시점(" + t.positionDate + ") 기준";
-    let h = '<h2>' + esc(p.name) + '</h2><div class="en">' + esc(p.nameEn) + ' · <span class="badge ' + p.status + '">' + (p.status === "active" ? "활동 중" : "종료") + "</span></div>";
-    h += "<p>" + esc(p.statusNote) + "</p><p>" + esc(p.summary) + "</p>";
-    h += "<dl><dt>발사 기관</dt><dd>" + esc(p.agency) + "</dd><dt>발사 연도</dt><dd>" + p.launch + "</dd><dt>목적지/임무</dt><dd>" + esc(p.destination) + "</dd></dl>";
-    h += "<strong>" + kindLabel(p) + " 위치</strong><div class=\"en\">" + esc(when) + "</div>";
-    h += "<dl><dt>태양 거리</dt><dd>" + fmtAU(t.sunDistAU) + " (" + fmtKm(t.sunDistKm) + ")</dd>" +
-      "<dt>지구 거리</dt><dd>" + fmtAU(t.earthDistAU) + " (" + fmtKm(t.earthDistKm) + ")</dd>" +
-      "<dt>광행시간(편도)</dt><dd>" + fmtLT(t.lightTimeMin) + "</dd>" +
-      "<dt>황위</dt><dd>" + t.eclipticLatDeg + "°</dd></dl>";
+    const credit = im ? esc(im.caption) + " · " + (im.author ? esc(im.author) + " · " : "") + '<a href="' + esc(im.page) + '" target="_blank" rel="noopener">' + esc(im.license || "출처") + "</a>" : "";
+    let h = '<div class="hero' + (isContain(p) ? " contain" : "") + '">' + imgTag(p) + '<button class="close" type="button" aria-label="선택 해제" id="closeDetail">×</button>' + (im ? '<div class="cap">' + credit + "</div>" : "") + "</div>";
+    h += '<div class="dbody"><h2>' + esc(p.name) + '</h2><div class="en">' + esc(p.nameEn) + ' <span class="badge ' + p.status + '">' + (p.status === "active" ? "활동 중" : "종료") + "</span></div>";
+    h += '<div class="status">' + esc(p.statusNote) + '</div><p class="sum">' + esc(p.summary) + "</p>";
+    h += '<div class="sec">' + kindLabel(p) + ' 위치</div><p class="poskind">' + esc(when) + "</p>";
+    const km = (v) => '<div class="s">' + fmtKm(v) + "</div>";
+    h += '<div class="tiles"><div class="tile"><small>태양 거리</small><div class="v">' + t.sunDistAU.toFixed(t.sunDistAU >= 100 ? 2 : 3) + "<i>AU</i></div>" + km(t.sunDistKm) + "</div>" +
+      '<div class="tile"><small>지구 거리</small><div class="v">' + t.earthDistAU.toFixed(t.earthDistAU >= 100 ? 2 : 3) + "<i>AU</i></div>" + km(t.earthDistKm) + "</div>" +
+      '<div class="tile"><small>광행시간(편도)</small><div class="v">' + fmtLT(t.lightTimeMin) + "</div></div>" +
+      '<div class="tile"><small>황위</small><div class="v">' + t.eclipticLatDeg + "<i>°</i></div></div></div>";
     if (Math.abs(t.eclipticLatDeg) >= 10) h += '<p class="warn">황도면에서 ' + Math.abs(t.eclipticLatDeg) + "° 벗어나 있어, 평면도상 거리(" + fmtAU(dxy) + ")는 실제 태양 거리(" + fmtAU(t.sunDistAU) + ")보다 짧게 보입니다.</p>";
-    if (t.lastContact) h += '<p class="warn">마지막 교신/종료 지점(' + t.lastContact.date + "): 태양 거리 " + fmtAU(t.lastContact.sunDistAU) + " — 지도에 ✕로 표시.</p>";
-    h += "<strong>대표 경로</strong><p>" + esc(p.path) + "</p>";
-    h += "<strong>출처</strong><ul>" + p.sources.map((s) => '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + "</a></li>").join("") + "</ul>";
-    h += '<p class="warn">개략도입니다. 위치는 Horizons 기하학적 좌표(광행시간 보정 없음)이며 임무 상태 문구는 검증 신뢰도 "' + esc({ official: "공식 페이지", report: "보도/검색 요약", background: "과거 사실(재확인 안 함)" }[p.confidence]) + '" 수준입니다.</p>';
-    box.innerHTML = h;
+    if (t.lastContact) h += '<p class="warn">마지막 교신/종료 지점(' + t.lastContact.date + "): 태양 거리 " + fmtAU(t.lastContact.sunDistAU) + " — 지도에 ✕(3D는 ◆)로 표시.</p>";
+    h += '<div class="sec">임무</div><dl class="kv"><dt>발사 기관</dt><dd>' + esc(p.agency) + "</dd><dt>발사 연도</dt><dd>" + p.launch + "</dd><dt>목적지</dt><dd>" + esc(p.destination) + "</dd></dl>";
+    h += '<div class="sec">대표 경로</div><ol class="timeline">' + p.path.replace(/\.$/, "").split(/\s*→\s*/).map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>";
+    h += '<div class="sec">출처</div><ul class="src">' + p.sources.map((s) => '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + "</a></li>").join("") + "</ul>";
+    h += '<p class="fineprint">개략도입니다. 위치는 Horizons 기하학적 좌표(광행시간 보정 없음)이며, 임무 상태 문구의 확인 수준은 "' + esc({ official: "공식 페이지", report: "보도/검색 요약", background: "과거 사실(재확인 안 함)" }[p.confidence]) + '"입니다.</p></div>';
+    box.innerHTML = h; box.scrollTop = 0;
+    $("closeDetail").addEventListener("click", () => select(p.id));
   }
 
   function refresh() { draw(); if (view3d) view3d.update(); }
@@ -140,9 +167,13 @@
     } else strokePath(path);
     ctx.globalAlpha = 1;
   }
+  const STARS = Array.from({ length: 160 }, (_, i) => { const r = (n) => { const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }; return [r(1), r(2), r(3)]; });
+  function drawStars() {
+    for (const [x, y, z] of STARS) { ctx.fillStyle = "rgba(190,205,240," + (0.15 + z * 0.45).toFixed(2) + ")"; ctx.fillRect(x * W, y * H, z > 0.85 ? 1.6 : 1, z > 0.85 ? 1.6 : 1); }
+  }
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#0b1020"; ctx.fillRect(0, 0, W, H);
+    drawStars();
     ctx.font = "11px system-ui, sans-serif";
     const [sx, sy] = toScr(0, 0);
     // 거리 눈금
@@ -161,6 +192,7 @@
       ctx.fillStyle = k === "earth" ? "#5aa9ff" : COL.planet; ctx.beginPath(); ctx.arc(x, y, k === "earth" ? 3.5 : 2.5, 0, 7); ctx.fill();
       if (orbitPx > 9) { ctx.fillStyle = "#8d99b8"; ctx.fillText(PLANET_KO[k], x + 5, y - 5); }
     }
+    { const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26); g.addColorStop(0, "rgba(255,210,77,.55)"); g.addColorStop(1, "rgba(255,210,77,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#ffd24d"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 7); ctx.fill();
     // 탐사선 경로: 비선택 먼저, 선택 마지막
     const vis = visibleItems();
@@ -191,7 +223,6 @@
       placed.push(box); ctx.fillStyle = sel ? "#fff" : "#c6d0ea"; ctx.fillText(label, x + 10, y + 4);
     }
     // 스케일 표시
-    ctx.fillStyle = "#8d99b8"; ctx.fillText(state.compress ? "개략도 · 거리 √ 압축(고리 = 실제 AU, 간격은 비례 아님)" : "개략도 · 선형 스케일  ·  현재 뷰 폭 약 " + (W / state.scale).toFixed(1) + " AU", 10, H - 28);
   }
 
   // ---------- 입력 ----------
@@ -224,7 +255,7 @@
     draw();
   }, { passive: false });
   $("zoom").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setRadius(+b.dataset.r); });
-  $("filter").addEventListener("change", (e) => { state.filter = e.target.value; if (state.sel && !visibleItems().some((p) => p.id === state.sel)) state.sel = null; renderList(); renderDetail(); refresh(); });
+  $("filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.f; document.querySelectorAll("#filter button").forEach((x) => x.classList.toggle("on", x === b)); if (state.sel && !visibleItems().some((p) => p.id === state.sel)) state.sel = null; renderList(); renderDetail(); refresh(); });
   $("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
   window.addEventListener("resize", resize);
 

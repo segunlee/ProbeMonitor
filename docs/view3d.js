@@ -13,12 +13,12 @@ const ACT = 0x4fd1c5, END = 0xe0a458;
 
 export function createView3D(host, api) {
   const { TRAJ, items, state } = api;
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
   const labelLayer = document.createElement("div"); labelLayer.className = "lbl-layer"; host.appendChild(labelLayer);
 
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070b18);
+  const scene = new THREE.Scene(); scene.background = null;
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 8000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.3; controls.maxDistance = 3000;
@@ -61,7 +61,13 @@ export function createView3D(host, api) {
     }
     // 태양
     const sun = new THREE.Mesh(new THREE.SphereGeometry(0.28 * k, 32, 16), new THREE.MeshBasicMaterial({ color: 0xffd24d }));
-    dyn.add(sun); addLabel("태양", new THREE.Vector3(0, 0.4 * k, 0), 2);
+    dyn.add(sun);
+    { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d").createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,210,77,.9)"); g.addColorStop(0.35, "rgba(255,190,60,.25)"); g.addColorStop(1, "rgba(255,190,60,0)");
+      const ctx2 = c.getContext("2d"); ctx2.fillStyle = g; ctx2.fillRect(0, 0, 128, 128);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      sp.scale.setScalar(2.6 * k); dyn.add(sp); }
+    addLabel("태양", new THREE.Vector3(0, 0.4 * k, 0), 2);
     // 행성 + 궤도
     for (const [id, pl] of Object.entries(TRAJ.planets)) {
       const d = PLANET[id], pos = V(pl.now);

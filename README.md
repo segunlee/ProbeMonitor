@@ -4,6 +4,7 @@
 
 ## 구조
 - `docs/` — 배포 대상(index.html, main.js, view3d.js, style.css, data/, vendor/)
+- `tools/fetch_images.py` — Wikimedia Commons에서 탐사선 사진과 저작자·라이선스 정보를 받아 `docs/img/`, `docs/data/images.js` 생성
 - `tools/fetch_horizons.py` — NASA/JPL Horizons에서 좌표를 받아 `docs/data/trajectories.js` 생성
 
 ## 실행
