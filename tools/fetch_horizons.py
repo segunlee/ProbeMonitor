@@ -98,6 +98,58 @@ def horizons(cmd, start, stop, step, center="500@10"):
 def plus1(d):
     return (datetime.date.fromisoformat(d) + datetime.timedelta(days=1)).isoformat()
 
+def build_timeline():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]/"docs/data"
+    base = json.loads((root/"trajectories.js").read_text().split("window.TRAJ = ")[1].strip().rstrip(";"))
+    assert base["asOf"] == AS_OF
+    def day(s):
+        return (datetime.datetime.fromisoformat(s)-datetime.datetime(1970,1,1)).total_seconds()/86400
+    def samples(cid,start,stop,step,geo=False):
+        rows=horizons(cid,start,stop,step,"500@399" if geo else "500@10")[1]
+        return [[day(datetime.datetime.strptime(t,"%Y-%b-%d %H:%M:%S.%f").isoformat()),*[round(v,8) for v in xyz]] for t,*xyz in rows]
+    end="2029-01-01"
+    data={}
+    for key,(cid,period) in dict(PLANETS,moon=("301",28)).items():
+        print(key,flush=True)
+        step=min(15,max(1,period//100))
+        data[key]=samples(cid,"1962-01-01","2029-02-01",f"{step}d",key=="moon")
+    for key,(cid,start,stop,step) in PROBES.items():
+        print(key,flush=True)
+        assert key in base["probes"]
+        track={"start":day(start),"step":step,"stop":day(stop)}
+        if key not in GEO:
+            endpoint=BOUND[key][1] if key in BOUND else stop
+            track["history"]=samples(cid,start,endpoint,f"{min(step,10)}d")
+        if key in BOUND:
+            track["bound"]=day(BOUND[key][1])
+        elif stop==AS_OF:
+            until=end
+            for attempt in range(2):
+                try:
+                    interval=1 if key in GEO else min(step,10)
+                    future=samples(cid,AS_OF,until,f"{interval}d",key in GEO)
+                    if future[-1][0]<day(until):
+                        future.append(samples(cid,until,plus1(until),"1d",key in GEO)[0])
+                    track["future"]=future
+                    break
+                except RuntimeError as error:
+                    match=re.search(r"after A.D. (\d{4}-[A-Z]{3}-\d{2})",str(error))
+                    if not match: raise
+                    until=(datetime.datetime.strptime(match[1],"%Y-%b-%d").date()-datetime.timedelta(days=2)).isoformat()
+                    if until<=AS_OF: break
+        if key in GEO:
+            track["local"]=samples(cid,start,AS_OF,"1d" if key in ["danuri","lro","chandrayaan2"] else "3d",True)
+            if "future" in track:
+                track["local"]=[r for r in track["local"] if r[0]<day(AS_OF)]+track["future"]
+            track.pop("future",None)
+        data[key]=track
+    (root/"timeline.json").write_text(json.dumps(data,separators=(",",":")))
+
+if "--timeline" in sys.argv:
+    build_timeline()
+    sys.exit()
+
 out = {"asOf": AS_OF, "source": "NASA/JPL Horizons API (ssd.jpl.nasa.gov/api/horizons.api), 일심 황도 J2000 직교좌표, AU",
        "probes": {}, "planets": {}}
 earth_now = None
